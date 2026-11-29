@@ -157,6 +157,15 @@
     #try-mobile-note { display: none; margin: 0; color: #ffb4a8; font-size: 13px; line-height: 18px; }
     #status.is-mobile #try-mobile-note.show { display: block; }
 
+    /* Phone landing screen: everything ~2x so it is readable at arm's length. The title is a little
+       under 2x because its wide letter-spacing would overflow a portrait phone. */
+    #status.is-mobile .status-panel { width: 100%; max-width: 720px; gap: 28px; padding: 0 20px; box-sizing: border-box; }
+    #status.is-mobile .logo { width: 168px; height: 168px; }
+    #status.is-mobile .title { font-size: 44px; letter-spacing: 0.12em; text-indent: 0.12em; }
+    #status.is-mobile #mobile-note { padding: 24px 28px; border-radius: 20px; font-size: 28px; line-height: 40px; }
+    #status.is-mobile #try-mobile { margin-top: 12px; padding: 24px 44px; font-size: 30px; }
+    #status.is-mobile #try-mobile-note { font-size: 26px; line-height: 36px; }
+
     /* Mobile play is landscape-only: cover the game with a prompt while the phone is upright. */
     #rotate-overlay {
       display: none;
