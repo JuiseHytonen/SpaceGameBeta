@@ -764,6 +764,15 @@
         window.addEventListener("error", function (e) { push("ERR: ", [e.message + " @" + (e.filename || "") + ":" + e.lineno]); });
         window.addEventListener("unhandledrejection", function (e) { push("REJ: ", [e.reason]); });
         push("", ["debug on; dpr=" + window.devicePixelRatio + " inner=" + innerWidth + "x" + innerHeight + " mem=" + (navigator.deviceMemory || "?") + "GB"]);
+        // Memory readout every 5 s: wasm heap (grows, never shrinks) and JS heap (Chrome only).
+        setInterval(function () {
+          try {
+            const m = window.unityInstance && window.unityInstance.Module;
+            const heap = m && m.HEAPU8 ? (m.HEAPU8.length / 1048576).toFixed(0) + "MB" : "?";
+            const js = performance.memory ? (performance.memory.usedJSHeapSize / 1048576).toFixed(0) + "MB" : "?";
+            push("", ["MEM wasm-heap=" + heap + " js=" + js + " t=" + Math.round(performance.now() / 1000) + "s"]);
+          } catch (e) { /* ignore */ }
+        }, 5000);
       }
 
       function blockWith(msg) {
