@@ -66,7 +66,6 @@
 
     .status-panel {
       position: relative;
-      z-index: 1; /* above the drifting rocks, so they never cover the text */
       width: min(340px, 100%);
       display: grid;
       gap: 14px;
@@ -158,29 +157,14 @@
     #try-mobile-note { display: none; margin: 0; color: #ffb4a8; font-size: 13px; line-height: 18px; }
     #status.is-mobile #try-mobile-note.show { display: block; }
 
-    /* Phone landing screen: the same proportions on every phone. The panel takes 84% of the screen width
-       (8% air on each side), capped by the screen height so the whole block fits in landscape too, and
-       everything inside is sized in cqw (% of the panel width), so text, button and air scale together. */
-    #status.is-mobile { padding: 0; }
-    #status.is-mobile .status-panel {
-      width: min(84vw, 80vh, 640px);
-      width: min(84vw, 80svh, 640px);
-      container-type: inline-size;
-      gap: 5cqw;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    #status.is-mobile .logo { width: 30cqw; height: 30cqw; }
-    #status.is-mobile .title { font-size: 9cqw; letter-spacing: 0.12em; text-indent: 0.12em; }
-    #status.is-mobile #mobile-note {
-      margin: 0;
-      padding: 5cqw 6cqw;
-      border-radius: 4cqw;
-      font-size: 5.6cqw;
-      line-height: 1.45;
-    }
-    #status.is-mobile #try-mobile { margin-top: 1cqw; padding: 4cqw 9cqw; font-size: 6cqw; }
-    #status.is-mobile #try-mobile-note { font-size: 4.6cqw; line-height: 1.4; }
+    /* Phone landing screen: everything ~2x so it is readable at arm's length. The title is a little
+       under 2x because its wide letter-spacing would overflow a portrait phone. */
+    #status.is-mobile .status-panel { width: 100%; max-width: 720px; gap: 28px; padding: 0 20px; box-sizing: border-box; }
+    #status.is-mobile .logo { width: 168px; height: 168px; }
+    #status.is-mobile .title { font-size: 44px; letter-spacing: 0.12em; text-indent: 0.12em; }
+    #status.is-mobile #mobile-note { padding: 24px 28px; border-radius: 20px; font-size: 28px; line-height: 40px; }
+    #status.is-mobile #try-mobile { margin-top: 12px; padding: 24px 44px; font-size: 30px; }
+    #status.is-mobile #try-mobile-note { font-size: 26px; line-height: 36px; }
 
     /* Mobile play is landscape-only: cover the game with a prompt while the phone is upright. */
     #rotate-overlay {
@@ -682,11 +666,11 @@
 
   <script>
     const buildUrl = "Build";
-    const loaderUrl = buildUrl + "/c33dee90c25b96d1b341a68b286790e4.loader.js";
+    const loaderUrl = buildUrl + "/7f32759ec69b0ad9cc9963207008a3b9.loader.js";
     const config = {
-      dataUrl: buildUrl + "/6a9bfc3045014bc4b643e6d02e629fef.data",
+      dataUrl: buildUrl + "/a1035b701b66c7d3379c474ca32395a0.data",
       frameworkUrl: buildUrl + "/f500487f834711a8049c8b00b0f2a4d0.framework.js",
-      codeUrl: buildUrl + "/34e5227d266096a471f14fbf914d3003.wasm",
+      codeUrl: buildUrl + "/4523bef81c81aa967bcfaf908aa6e326.wasm",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "Unity Technologies",
       productName: "Sandbox",
