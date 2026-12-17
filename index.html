@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="viewport" id="viewport-meta" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Spacemaker</title>
   <!-- Inline icon so browsers don't request (and 404 on) /favicon.ico -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3L39 24 60 41v7L40 43l-4 10h-8l-4-10L4 48v-7l21-17z' fill='%237fd8ff'/%3E%3Cellipse cx='32' cy='22' rx='3.6' ry='6.5' fill='%230b1b3a'/%3E%3C/svg%3E">
@@ -800,6 +800,47 @@
         }, 5000);
       }
 
+      // iOS Safari ignores user-scalable=no, so a pinch, a double-tap or a rotation can leave the page
+      // zoomed in. The canvas then overflows the screen and the bottom-corner stick/fire button are
+      // cut off. iPhones also have no Fullscreen API, so Safari's bars stay visible and a
+      // position:fixed inset:0 root can extend under the bottom toolbar. Fix: (1) re-apply the
+      // viewport meta, which makes Safari snap back to scale 1, (2) cancel the zoom gestures, and
+      // (3) size the game root to the visible viewport, not the large one.
+      function lockMobileViewport() {
+        const meta = document.getElementById("viewport-meta");
+        const vp = "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no";
+        if (meta) {
+          meta.setAttribute("content", vp + ", minimum-scale=1.0");
+          setTimeout(function () { meta.setAttribute("content", vp); }, 50);
+        }
+
+        const stop = function (e) { e.preventDefault(); };
+        ["gesturestart", "gesturechange", "gestureend"].forEach(function (t) {
+          document.addEventListener(t, stop, { passive: false });
+        });
+        document.addEventListener("dblclick", stop, { passive: false });
+        document.addEventListener("touchmove", function (e) {
+          if (e.touches.length > 1 || (typeof e.scale === "number" && e.scale !== 1)) e.preventDefault();
+        }, { passive: false });
+
+        const root = document.getElementById("app-root");
+        const fit = function () {
+          const vv = window.visualViewport;
+          // vv.width/height * scale is the visible area at scale 1 (excludes the browser bars).
+          const w = vv ? vv.width * vv.scale : window.innerWidth;
+          const h = vv ? vv.height * vv.scale : window.innerHeight;
+          root.style.right = "auto";
+          root.style.bottom = "auto";
+          root.style.width = Math.round(w) + "px";
+          root.style.height = Math.round(h) + "px";
+          window.scrollTo(0, 0);
+        };
+        fit();
+        if (window.visualViewport) window.visualViewport.addEventListener("resize", fit);
+        window.addEventListener("resize", fit);
+        window.addEventListener("orientationchange", function () { setTimeout(fit, 300); });
+      }
+
       function blockWith(msg) {
         btn.disabled = true;
         note.textContent = msg;
@@ -836,6 +877,7 @@
         btn.disabled = true;
         window.MOBILE_PLAY = true;
         document.body.classList.add("mobile-play");
+        lockMobileViewport();
 
         // Both must be requested from this click. Neither is supported everywhere (iOS Safari has
         // neither), hence the swallowed errors and the portrait overlay as the fallback.
