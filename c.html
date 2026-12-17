@@ -285,7 +285,9 @@
 
   function showScreen(name) {
     for (const k of Object.keys(screens)) screens[k].hidden = k !== name;
-    document.body.classList.toggle('playing', name === 'play');  }
+    document.body.classList.toggle('playing', name === 'play');
+    if (name === 'play') resetViewport();
+  }
 
   // Always resets the join form's own "Connecting…" state (see attemptAutoJoinFromHash) —
   // every path back to the join screen (a rejection, an error-screen Retry, the initial
@@ -321,17 +323,34 @@
   fullscreenBtn.addEventListener('click', tryEnterImmersive);
 
   // iOS Safari ignores user-scalable=no / touch-action for pinch and double-tap zoom. Block the
-  // legacy gesture events, and re-assert the viewport when a field loses focus so any zoom
-  // that did slip through is reset.
+  // legacy gesture events, and snap the viewport back to scale 1 whenever zoom may have slipped
+  // in: a field losing focus (input auto-zoom; the closing keyboard also leaves the page
+  // scrolled), a rotation (portrait wait screen -> landscape play can come out zoomed), entering
+  // the play screen, or any visualViewport change that reports scale > 1. Re-setting the
+  // viewport meta with minimum-scale=1 is what makes Safari actually re-scale.
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(t =>
     document.addEventListener(t, e => e.preventDefault(), { passive: false }));
-  document.addEventListener('focusout', () => {
-    const vp = document.querySelector('meta[name=viewport]');
-    if (!vp) return;
-    const c = vp.getAttribute('content');
-    vp.setAttribute('content', c + ', minimum-scale=1');
-    setTimeout(() => vp.setAttribute('content', c), 300);
-  });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  var viewportMeta = document.querySelector('meta[name=viewport]');
+  var viewportContent = viewportMeta ? viewportMeta.getAttribute('content') : '';
+  var viewportResetTimer = 0;
+  function resetViewport() {
+    window.scrollTo(0, 0);
+    if (!viewportMeta) return;
+    viewportMeta.setAttribute('content', viewportContent + ', minimum-scale=1');
+    clearTimeout(viewportResetTimer);
+    viewportResetTimer = setTimeout(() => { viewportMeta.setAttribute('content', viewportContent); window.scrollTo(0, 0); }, 300);
+  }
+  document.addEventListener('focusout', resetViewport);
+  // Not while a text field has focus: that resize is the keyboard opening, not a zoom.
+  const typing = () => document.activeElement && document.activeElement.tagName === 'INPUT';
+  window.addEventListener('orientationchange', () => { resetViewport(); setTimeout(() => { if (!typing()) resetViewport(); }, 500); });
+  window.addEventListener('resize', () => { if (!typing()) resetViewport(); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (!typing() && (window.visualViewport.scale > 1.01 || window.scrollY !== 0)) resetViewport();
+    });
+  }
 
   let wakeLock = null;
   async function requestWakeLock() {
