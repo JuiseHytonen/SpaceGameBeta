@@ -111,7 +111,7 @@
     display: flex; align-items: center; justify-content: center;
   }
   .stick-base {
-    position: absolute; width: min(42vmin, 200px); height: min(42vmin, 200px); border-radius: 50%;
+    position: absolute; width: min(calc(42 * var(--vmin, 1vmin)), 200px); height: min(calc(42 * var(--vmin, 1vmin)), 200px); border-radius: 50%;
     background: rgba(255,255,255,.06); border: 2px solid rgba(255,255,255,.15);
     transition: opacity .15s;
   }
@@ -128,7 +128,7 @@
     position: relative; border: none; border-radius: 50%; color: #fff; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
   }
-  .fire-btn.primary { width: min(58vmin, 300px); height: min(58vmin, 300px); font-size: 28px; background: var(--accent); }
+  .fire-btn.primary { width: min(calc(58 * var(--vmin, 1vmin)), 300px); height: min(calc(58 * var(--vmin, 1vmin)), 300px); font-size: 28px; background: var(--accent); }
   .rotate-overlay {
     position: fixed; inset: 0; z-index: 100; background: #0b0b10; color: #fff;
     flex-direction: column; align-items: center; justify-content: center; gap: 12px;
@@ -147,6 +147,14 @@
     transition: stroke-dashoffset linear;
   }
 
+  /* While playing, JS pins the play screen to the *visible* area (visualViewport) and sets --vmin
+     from it, so even if iOS Safari ends up zoomed in (it ignores user-scalable=no), both the stick
+     and the fire button stay fully on screen instead of being sized for a viewport we can't see. */
+  body.playing #screen-play { position: fixed; }
+  #vpDebug {
+    position: fixed; left: 4px; bottom: 4px; z-index: 200; font: 11px/1.3 monospace; color: #9f9;
+    background: rgba(0,0,0,.7); padding: 2px 4px; pointer-events: none; white-space: pre;
+  }
   .fullscreen-btn {
     position: fixed; bottom: max(8px, env(safe-area-inset-bottom)); right: max(8px, env(safe-area-inset-right));
     z-index: 50; width: 40px; height: 40px; border-radius: 50%; border: none;
@@ -287,6 +295,7 @@
     for (const k of Object.keys(screens)) screens[k].hidden = k !== name;
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') resetViewport();
+    fitPlayToVisibleArea();
   }
 
   // Always resets the join form's own "Connecting…" state (see attemptAutoJoinFromHash) —
@@ -351,6 +360,42 @@
       if (!typing() && (window.visualViewport.scale > 1.01 || window.scrollY !== 0)) resetViewport();
     });
   }
+
+  // Pin the play screen to the visible area and size the controls from it (see the CSS note at
+  // body.playing #screen-play). Positions are layout-viewport CSS px, the same space as clientX and
+  // getBoundingClientRect, so the stick's touch maths is unaffected.
+  var vpDebug = /[?&]debug=1/.test(location.search) ? document.body.appendChild(document.createElement('div')) : null;
+  if (vpDebug) vpDebug.id = 'vpDebug';
+  function fitPlayToVisibleArea() {
+    const vv = window.visualViewport;
+    const w = vv ? vv.width : window.innerWidth;
+    const h = vv ? vv.height : window.innerHeight;
+    const st = screens.play.style;
+    if (document.body.classList.contains('playing')) {
+      st.left = (vv ? vv.offsetLeft : 0) + 'px';
+      st.top = (vv ? vv.offsetTop : 0) + 'px';
+      st.width = w + 'px';
+      st.height = h + 'px';
+      st.right = 'auto';
+      st.bottom = 'auto';
+      st.setProperty('--vmin', (Math.min(w, h) / 100) + 'px');
+    } else {
+      st.left = st.top = st.width = st.height = st.right = st.bottom = '';
+      st.removeProperty('--vmin');
+    }
+    if (vpDebug) {
+      vpDebug.textContent = 'inner ' + innerWidth + 'x' + innerHeight + '  vv ' + Math.round(w) + 'x' + Math.round(h) +
+        ' @' + (vv ? vv.scale.toFixed(2) : '?') + ' +' + (vv ? Math.round(vv.offsetLeft) + ',' + Math.round(vv.offsetTop) : '?') +
+        '  screen ' + screen.width + 'x' + screen.height + '  dpr ' + devicePixelRatio + '  scrollY ' + scrollY;
+    }
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitPlayToVisibleArea);
+    window.visualViewport.addEventListener('scroll', fitPlayToVisibleArea);
+  }
+  window.addEventListener('resize', fitPlayToVisibleArea);
+  window.addEventListener('orientationchange', () => setTimeout(fitPlayToVisibleArea, 500));
+  fitPlayToVisibleArea();
 
   let wakeLock = null;
   async function requestWakeLock() {
